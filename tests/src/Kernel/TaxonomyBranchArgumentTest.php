@@ -182,4 +182,21 @@ class TaxonomyBranchArgumentTest extends KernelTestBase {
     $this->assertSame('Unknown term', (string) $view->argument['taxonomy_branch_tid']->title());
   }
 
+  /**
+   * Tests that the "Access Denied" action denies access to the view.
+   */
+  public function testAccessDeniedAction(): void {
+    $view = $this->createView(['default_action' => 'access denied']);
+    $this->assertSame([], $this->getResultNames($view, NULL));
+    $this->assertTrue($view->build_info['denied']);
+  }
+
+  /**
+   * Tests that the unsupported summary action lists nothing.
+   */
+  public function testSummaryAction(): void {
+    $view = $this->createView(['default_action' => 'summary']);
+    $this->assertSame([], $this->getResultNames($view, NULL));
+  }
+
 }

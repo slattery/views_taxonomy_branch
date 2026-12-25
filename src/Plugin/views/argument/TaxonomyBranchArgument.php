@@ -118,24 +118,14 @@ class TaxonomyBranchArgument extends ArgumentPluginBase {
 
   /**
    * {@inheritdoc}
-   *
-   * Remove summary actions — they make no sense for a branch filter.
    */
   protected function defaultActions($which = NULL) {
-    if ($which) {
-      if (in_array($which, ['ignore', 'not found', 'empty', 'default'])) {
-        return parent::defaultActions($which);
-      }
+    // A summary makes no sense for a branch filter. It stays in the full list
+    // because the parent's options form needs its settings when it is submitted.
+    if ($which === 'summary') {
       return FALSE;
     }
-
-    $actions = parent::defaultActions();
-    unset($actions['summary asc']);
-    unset($actions['summary desc']);
-    unset($actions['summary asc by count']);
-    unset($actions['summary desc by count']);
-
-    return $actions;
+    return parent::defaultActions($which);
   }
 
   /**
