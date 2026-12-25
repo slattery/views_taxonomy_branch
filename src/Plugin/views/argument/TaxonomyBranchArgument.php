@@ -79,7 +79,7 @@ class TaxonomyBranchArgument extends ArgumentPluginBase {
    */
   protected function defaultActions($which = NULL) {
     // A summary makes no sense for a branch filter. It stays in the full list
-    // because the parent's options form needs its settings when it is submitted.
+    // because submitting the parent's options form needs its settings.
     if ($which === 'summary') {
       return FALSE;
     }
