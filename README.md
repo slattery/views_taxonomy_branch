@@ -1,92 +1,104 @@
 # Views Taxonomy Branch
 
-A lightweight Drupal 10/11 module that adds a single Views argument (contextual
-filter) plugin: **Taxonomy Branch (tid)**.
+## Introduction
 
-When you pass a root term ID to this argument, the view is automatically
-filtered to show **that term plus every descendant at any depth** — the entire
-branch of the hierarchy.
+This module adds a Views contextual filter, **Taxonomy Branch (tid)**, for
+views of taxonomy terms. Give it a term ID and the view lists that term and
+every term below it, at any depth.
 
----
+Before you use it:
 
-## Use cases
+- Core's own **Term ID** contextual filter is not affected: it lists one term.
+- The value must be a single term ID. With several IDs, such as `1+2`, only the
+  first is used.
+- *Display a summary* is not supported. The view is empty if you choose it.
 
-- Show all terms in a category and its sub-categories on one page.
-- Drive a "browse by topic" page where the URL contains the root term ID.
-- Use in combination with a second view (via `views_embed` or a custom block)
-  to then load all nodes tagged with any term in the branch.
+## Requirements
 
----
+- Drupal 11.5 or later, with the core Views and Taxonomy modules
+- PHP 8.3 or later
+
+Sites on Drupal 10 should stay on version 0.1.2.
 
 ## Installation
 
-1. Place the `views_taxonomy_branch` folder in `web/modules/custom/`.
-2. Enable the module:
+Install as you would any custom Drupal module. If this repository is listed in
+your project's `composer.json`:
+
+```bash
+composer require slattery/views_taxonomy_branch:^3.0
+drush pm:install views_taxonomy_branch
+```
+
+### Upgrading from 0.1.x
+
+**Check your views before updating a site to 3.0.0.**
+
+Version 0.1.x also changed core's **Term ID** contextual filter to list the
+whole branch. Version 3.0.0 no longer does, so a view of taxonomy terms that
+uses *Term ID* to get a branch will list a single term instead. Nothing converts
+these views automatically, because the module can't tell which ones relied on
+the old behavior.
+
+1. Export the site's configuration, then search it for the filter's ID. Replace
+   `config/sync` with your own configuration folder:
+
+   ```bash
+   drush config:export
+   grep -rn "plugin_id: taxonomy_branch_tid" config/sync/views.view.*.yml
    ```
-   drush en views_taxonomy_branch -y
-   ```
 
----
+2. In each match, look at the `field:` line of the same filter:
+   - `field: tid` is core's *Term ID* filter. The view needs changing if it is
+     meant to list a branch.
+   - `field: taxonomy_branch_tid` is this module's own filter. Nothing to do.
+3. Also check any other views of taxonomy terms that use *Term ID*. The search
+   can miss views last saved before the module was installed.
+4. Note the options of each *Term ID* filter that should list a branch. Then
+   remove it, add **Taxonomy Branch (tid)** in its place, set the same options
+   and save the view. If the view has several contextual filters, keep them in
+   the same order.
+5. If the view uses the filter's value in a title or other text, change
+   `arguments.tid` to `arguments.taxonomy_branch_tid`, and `raw_arguments.tid`
+   to `raw_arguments.taxonomy_branch_tid`.
+6. After updating, visit each changed view and check that it lists the branch.
 
-## Setup in Views UI
+## Configuration
 
-1. Create (or edit) a View with **base table = Taxonomy terms**
-   (`taxonomy_term_field_data`).
-2. Go to **Advanced → Contextual Filters → Add**.
-3. Search for **"Taxonomy Branch (tid)"** — it lives under the *Taxonomy* group.
-4. Configure:
-   - **Vocabulary** — leave blank to auto-detect from the passed tid (recommended),
-     or lock it to a specific vocabulary.
-   - **Include the root term itself** — checked by default. Uncheck if you only
-     want descendants.
-   - Set your *"When the filter value is NOT available"* default action as needed
-     (e.g. provide a default tid, or display all terms).
-5. Save the View.
+1. Create or edit a view that shows **Taxonomy terms**.
+2. Under **Advanced > Contextual filters**, add **Taxonomy Branch (tid)** from
+   the *Taxonomy term* category.
+3. Set its options:
+   - **Vocabulary**: leave on *Any / auto-detect* unless you need to fix it to
+     one vocabulary.
+   - **Include the root term itself**: uncheck to list only the terms below it.
+4. Choose what happens when the filter value is not available, then save.
 
-Pass a term ID in the URL (e.g. `/my-view/42`) or as a contextual filter default
-and the view will show the branch rooted at tid 42.
+For a page with the path `topics/%`, visiting `/topics/42` lists the branch that
+starts at term 42.
 
----
+With the core Help module installed, these steps are also at
+`/admin/help/topic/views_taxonomy_branch.filtering_by_branch`.
 
-## Using the tid list to filter a node view
+### Listing content tagged with a branch
 
-Once you have the term branch displaying, you can load nodes tagged with any of
-those terms. The simplest approach is a **second View** (content base table) with
-a **Taxonomy term ID (with depth)** contextual filter, fed the same root tid via
-`views_embed` or a custom block.
-
-Alternatively, from code:
+This filter lists terms, not content. For content, use core's **Has taxonomy
+term ID (with depth)** contextual filter in a view of content. From code:
 
 ```php
-$term_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
-$tree = $term_storage->loadTree('my_vocabulary', $root_tid, NULL, FALSE);
-$tids = array_map(fn($t) => $t->tid, $tree);
+$tree = \Drupal::entityTypeManager()
+  ->getStorage('taxonomy_term')
+  ->loadTree('my_vocabulary', $root_tid);
+$tids = array_column($tree, 'tid');
 $tids[] = $root_tid;
 
 $nids = \Drupal::entityQuery('node')
+  ->accessCheck(TRUE)
   ->condition('status', 1)
   ->condition('field_my_term_reference', $tids, 'IN')
-  ->accessCheck(TRUE)
   ->execute();
-
-$nodes = \Drupal::entityTypeManager()->getStorage('node')->loadMultiple($nids);
 ```
 
----
+## Maintainers
 
-## Notes
-
-- Uses `TermStorageInterface::loadTree()` internally, which handles unlimited
-  depth and respects term weights/ordering.
-- No database joins are added for depth — the full tid list is resolved in PHP
-  before the query runs. This is reliable across MySQL, MariaDB, and PostgreSQL.
-- The argument plugin ID is `taxonomy_branch_tid`.
-
----
-
-## Compatibility
-
-| Drupal | Supported |
-|--------|-----------|
-| 10.x   | ✅        |
-| 11.x   | ✅        |
+- [slattery](https://github.com/slattery)

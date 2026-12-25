@@ -12,16 +12,13 @@
  * Implements hook_views_data_alter().
  */
 function views_taxonomy_branch_views_data_alter(array &$data) {
-  // Register our argument plugin against the tid field on the taxonomy
-  // term base table so it appears in the contextual filters picker.
-  $data['taxonomy_term_field_data']['tid']['argument']['id'] = 'taxonomy_branch_tid';
-  // This adds it as an *additional* option alongside the default tid argument.
-  // To add it without overwriting the default, register it on a virtual field:
+  // Use a separate field, so that core's own "Term ID" contextual filter on
+  // the tid field keeps working as usual.
   $data['taxonomy_term_field_data']['taxonomy_branch_tid'] = [
-    'title'  => t('Taxonomy Branch (tid)'),
-    'help'   => t('Filter to a branch of the taxonomy hierarchy: the root term and all of its descendants.'),
+    'title' => t('Taxonomy Branch (tid)'),
+    'help' => t('Filter to a branch of the taxonomy hierarchy: the root term and all of its descendants.'),
     'argument' => [
-      'id'    => 'taxonomy_branch_tid',
+      'id' => 'taxonomy_branch_tid',
       'field' => 'tid',
       'table' => 'taxonomy_term_field_data',
     ],
