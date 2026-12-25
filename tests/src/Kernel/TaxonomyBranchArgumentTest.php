@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\views_taxonomy_branch\Kernel;
 
+use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
@@ -30,6 +31,7 @@ class TaxonomyBranchArgumentTest extends KernelTestBase {
     'field',
     'filter',
     'text',
+    'path_alias',
     'taxonomy',
     'views',
     'views_taxonomy_branch',
@@ -197,6 +199,40 @@ class TaxonomyBranchArgumentTest extends KernelTestBase {
   public function testSummaryAction(): void {
     $view = $this->createView(['default_action' => 'summary']);
     $this->assertSame([], $this->getResultNames($view, NULL));
+  }
+
+  /**
+   * Tests that the filter's options can be saved and match its config schema.
+   */
+  public function testSavedOptions(): void {
+    $view = $this->createView([
+      'plugin_id' => 'taxonomy_branch_tid',
+      'vocabulary' => 'animals',
+      // Views UI submits checkboxes as integers.
+      'include_root' => 0,
+    ]);
+    // Saving fails if an option has no schema.
+    $view->storage->save();
+
+    $options = $this->config('views.view.test_branch')
+      ->get('display.default.display_options.arguments.taxonomy_branch_tid');
+    $this->assertSame('animals', $options['vocabulary']);
+    $this->assertFalse($options['include_root']);
+  }
+
+  /**
+   * Tests the options form.
+   */
+  public function testOptionsForm(): void {
+    $view = $this->createView(['vocabulary' => 'plants']);
+    $view->setDisplay();
+    $view->initHandlers();
+    $form = [];
+    $view->argument['taxonomy_branch_tid']->buildOptionsForm($form, new FormState());
+
+    $this->assertSame(['', 'animals', 'plants'], array_keys($form['vocabulary']['#options']));
+    $this->assertSame('plants', $form['vocabulary']['#default_value']);
+    $this->assertTrue($form['include_root']['#default_value']);
   }
 
 }

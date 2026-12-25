@@ -1,0 +1,12 @@
+# Schema for the views plugins of the Views Taxonomy Branch module.
+
+views.argument.taxonomy_branch_tid:
+  type: views_argument
+  label: 'Taxonomy branch'
+  mapping:
+    vocabulary:
+      type: string
+      label: 'Vocabulary'
+    include_root:
+      type: boolean
+      label: 'Include the root term itself'

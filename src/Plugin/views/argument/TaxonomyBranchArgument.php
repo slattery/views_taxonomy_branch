@@ -2,11 +2,11 @@
 
 namespace Drupal\views_taxonomy_branch\Plugin\views\argument;
 
-use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\taxonomy\Entity\Vocabulary;
+use Drupal\taxonomy\TermInterface;
+use Drupal\views\Attribute\ViewsArgument;
 use Drupal\views\Plugin\views\argument\ArgumentPluginBase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Argument handler to limit a taxonomy term view to a branch.
@@ -19,46 +19,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * Point it at the "Term ID" (tid) field.
  *
  * @ingroup views_argument_handlers
- *
- * @ViewsArgument("taxonomy_branch_tid")
  */
+#[ViewsArgument(
+  id: 'taxonomy_branch_tid',
+)]
 class TaxonomyBranchArgument extends ArgumentPluginBase {
 
-  /**
-   * Taxonomy term entity storage.
-   *
-   * @var \Drupal\Core\Entity\EntityStorageInterface
-   */
-  protected EntityStorageInterface $termStorage;
-
-  /**
-   * {@inheritdoc}
-   */
   public function __construct(
     array $configuration,
     $plugin_id,
     $plugin_definition,
-    EntityStorageInterface $term_storage
+    protected EntityTypeManagerInterface $entityTypeManager,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-    $this->termStorage = $term_storage;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(
-    ContainerInterface $container,
-    array $configuration,
-    $plugin_id,
-    $plugin_definition
-  ) {
-    return new static(
-      $configuration,
-      $plugin_id,
-      $plugin_definition,
-      $container->get('entity_type.manager')->getStorage('taxonomy_term')
-    );
   }
 
   /**
@@ -78,7 +51,7 @@ class TaxonomyBranchArgument extends ArgumentPluginBase {
    */
   public function buildOptionsForm(&$form, FormStateInterface $form_state) {
     // Vocabulary selector -------------------------------------------------- //
-    $vocabularies = Vocabulary::loadMultiple();
+    $vocabularies = $this->entityTypeManager->getStorage('taxonomy_vocabulary')->loadMultiple();
     $vocab_options = ['' => $this->t('- Any / auto-detect -')];
     foreach ($vocabularies as $machine_name => $vocabulary) {
       $vocab_options[$machine_name] = $vocabulary->label();
@@ -134,46 +107,12 @@ class TaxonomyBranchArgument extends ArgumentPluginBase {
   public function query($group_by = FALSE) {
     $this->ensureMyTable();
 
-    $root_tid = (int) $this->argument;
-    if (!$root_tid) {
-      // No valid argument — force empty result set.
-      $this->query->addWhere(0, "$this->tableAlias.$this->realField", [0], 'IN');
-      return;
-    }
+    // An empty branch must match nothing, and no term has the ID 0.
+    $tids = $this->getBranchTids((int) $this->argument) ?: [0];
 
-    // Determine the vocabulary ---------------------------------------------- //
-    $vocabulary = $this->options['vocabulary'];
-    if (empty($vocabulary)) {
-      $vocabulary = $this->detectVocabulary($root_tid);
-    }
-
-    if (empty($vocabulary)) {
-      // Can't determine vocab; bail safely.
-      $this->query->addWhere(0, "$this->tableAlias.$this->realField", [0], 'IN');
-      return;
-    }
-
-    // Walk the tree --------------------------------------------------------- //
-    // loadTree() returns a flat list of all descendants at any depth.
-    // Each item has ->tid and ->depth (relative to $root_tid).
-    $tree = $this->termStorage->loadTree($vocabulary, $root_tid, NULL, FALSE);
-    $tids = array_map(static fn($t) => (int) $t->tid, $tree);
-
-    if ($this->options['include_root']) {
-      array_unshift($tids, $root_tid);
-    }
-
-    if (empty($tids)) {
-      $this->query->addWhere(0, "$this->tableAlias.$this->realField", [0], 'IN');
-      return;
-    }
-
-    $this->query->addWhere(
-      0,
-      "$this->tableAlias.$this->realField",
-      $tids,
-      'IN'
-    );
+    /** @var \Drupal\views\Plugin\views\query\Sql $query */
+    $query = $this->query;
+    $query->addWhere(0, "$this->tableAlias.$this->realField", $tids, 'IN');
   }
 
   /**
@@ -182,32 +121,46 @@ class TaxonomyBranchArgument extends ArgumentPluginBase {
    * Sets the page/block title to the root term name.
    */
   public function title() {
-    if (!$this->argument) {
-      return $this->t('Unknown term');
-    }
-
-    /** @var \Drupal\taxonomy\TermInterface|null $term */
-    $term = $this->termStorage->load((int) $this->argument);
-    return $term ? $term->label() : $this->t('Unknown term');
+    return $this->loadTerm((int) $this->argument)?->label() ?? $this->t('Unknown term');
   }
 
-  // --------------------------------------------------------------------------
-  // Helpers
-  // --------------------------------------------------------------------------
+  /**
+   * Gets the IDs of the terms in a branch.
+   *
+   * @param int $root_tid
+   *   The ID of the root term.
+   *
+   * @return int[]
+   *   The term IDs, or an empty array if the vocabulary can't be determined.
+   */
+  protected function getBranchTids(int $root_tid): array {
+    if (!$root_tid) {
+      return [];
+    }
+
+    $vocabulary = $this->options['vocabulary'] ?: $this->loadTerm($root_tid)?->bundle();
+    if (!$vocabulary) {
+      return [];
+    }
+
+    // This returns a flat list of all descendants at any depth.
+    /** @var \Drupal\taxonomy\TermStorageInterface $term_storage */
+    $term_storage = $this->entityTypeManager->getStorage('taxonomy_term');
+    $tree = $term_storage->loadTree($vocabulary, $root_tid);
+    $tids = array_map(static fn ($term) => (int) $term->tid, $tree);
+
+    if ($this->options['include_root']) {
+      array_unshift($tids, $root_tid);
+    }
+    return $tids;
+  }
 
   /**
-   * Attempts to detect the vocabulary of a term from its tid.
-   *
-   * @param int $tid
-   *   The term ID.
-   *
-   * @return string
-   *   The vocabulary machine name, or empty string on failure.
+   * Loads a term.
    */
-  protected function detectVocabulary(int $tid): string {
-    /** @var \Drupal\taxonomy\TermInterface|null $term */
-    $term = $this->termStorage->load($tid);
-    return $term ? $term->bundle() : '';
+  protected function loadTerm(int $tid): ?TermInterface {
+    $term = $this->entityTypeManager->getStorage('taxonomy_term')->load($tid);
+    return $term instanceof TermInterface ? $term : NULL;
   }
 
 }
