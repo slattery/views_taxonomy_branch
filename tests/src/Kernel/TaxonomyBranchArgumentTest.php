@@ -155,6 +155,7 @@ class TaxonomyBranchArgumentTest extends KernelTestBase {
       'unknown term ID' => [[], '9999', []],
       'zero' => [[], '0', []],
       'text' => [[], 'mammals', []],
+      'multiple values, only the first is used' => [[], '5+6', ['Birds']],
       'no value, display all' => [[], NULL, $all],
       'no value, hide view' => [['default_action' => 'not found'], NULL, []],
     ];

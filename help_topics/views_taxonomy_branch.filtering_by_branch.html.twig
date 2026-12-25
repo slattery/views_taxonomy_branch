@@ -1,0 +1,22 @@
+---
+label: 'Listing a branch of a vocabulary'
+top_level: true
+---
+<h2>{% trans %}Goal{% endtrans %}</h2>
+<p>{% trans %}List a taxonomy term together with every term below it, at any depth.{% endtrans %}</p>
+<h2>{% trans %}Steps{% endtrans %}</h2>
+<ol>
+  <li>{% trans %}Create or edit a view that shows <em>Taxonomy terms</em>.{% endtrans %}</li>
+  <li>{% trans %}Under <em>Advanced</em>, next to <em>Contextual filters</em>, click <em>Add</em>.{% endtrans %}</li>
+  <li>{% trans %}Select <em>Taxonomy Branch (tid)</em>, in the <em>Taxonomy term</em> category, and continue.{% endtrans %}</li>
+  <li>{% trans %}Leave <em>Vocabulary</em> on <em>Any / auto-detect</em> unless you need to fix it to one vocabulary.{% endtrans %}</li>
+  <li>{% trans %}Uncheck <em>Include the root term itself</em> to list only the terms below it.{% endtrans %}</li>
+  <li>{% trans %}Choose what happens when the filter value is not available, then apply and save the view.{% endtrans %}</li>
+</ol>
+<p>{% trans %}Pass the ID of the top term of the branch as the filter value. For a page with the path <em>topics/%</em>, visiting <em>/topics/42</em> lists the branch that starts at term 42.{% endtrans %}</p>
+<h2>{% trans %}Things to watch for{% endtrans %}</h2>
+<ul>
+  <li>{% trans %}The module also changes core's own <em>Term ID</em> contextual filter in views of taxonomy terms: it lists the whole branch too, not just the one term.{% endtrans %}</li>
+  <li>{% trans %}The value must be a single term ID. Several IDs, such as <em>1+2</em> or <em>1,2</em>, are not supported: only the first is used.{% endtrans %}</li>
+  <li>{% trans %}<em>Display a summary</em> is not supported. The view is empty if you choose it.{% endtrans %}</li>
+</ul>
