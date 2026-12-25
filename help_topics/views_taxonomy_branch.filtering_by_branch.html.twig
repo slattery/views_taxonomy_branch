@@ -16,7 +16,7 @@ top_level: true
 <p>{% trans %}Pass the ID of the top term of the branch as the filter value. For a page with the path <em>topics/%</em>, visiting <em>/topics/42</em> lists the branch that starts at term 42.{% endtrans %}</p>
 <h2>{% trans %}Things to watch for{% endtrans %}</h2>
 <ul>
-  <li>{% trans %}The module also changes core's own <em>Term ID</em> contextual filter in views of taxonomy terms: it lists the whole branch too, not just the one term.{% endtrans %}</li>
+  <li>{% trans %}Core's own <em>Term ID</em> contextual filter lists only the one term. Use <em>Taxonomy Branch (tid)</em> to list the branch.{% endtrans %}</li>
   <li>{% trans %}The value must be a single term ID. Several IDs, such as <em>1+2</em> or <em>1,2</em>, are not supported: only the first is used.{% endtrans %}</li>
   <li>{% trans %}<em>Display a summary</em> is not supported. The view is empty if you choose it.{% endtrans %}</li>
 </ul>

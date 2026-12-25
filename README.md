@@ -8,9 +8,7 @@ every term below it, at any depth.
 
 Before you use it:
 
-- The module also changes core's own **Term ID** contextual filter in views of
-  taxonomy terms. Existing views that use it will list the whole branch, not
-  just the one term.
+- Core's own **Term ID** contextual filter is not affected: it lists one term.
 - The value must be a single term ID. With several IDs, such as `1+2`, only the
   first is used.
 - *Display a summary* is not supported. The view is empty if you choose it.
@@ -31,6 +29,13 @@ your project's `composer.json`:
 composer require slattery/views_taxonomy_branch:^3.0
 drush pm:install views_taxonomy_branch
 ```
+
+### Upgrading from 0.1.x
+
+Version 0.1.x also changed core's **Term ID** contextual filter to list the
+whole branch. Version 3.0.0 no longer does. In views of taxonomy terms that
+relied on this, replace **Term ID** with **Taxonomy Branch (tid)**, and set its
+options again.
 
 ## Configuration
 

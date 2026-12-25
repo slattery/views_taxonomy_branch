@@ -16,7 +16,7 @@ use Drupal\views\Plugin\views\argument\ArgumentPluginBase;
  *
  * Attach this as a contextual filter on any View whose base table is
  * taxonomy_term_field_data (i.e. a Taxonomy Term view).
- * Point it at the "Term ID" (tid) field.
+ * In Views UI it is listed as "Taxonomy Branch (tid)".
  *
  * @ingroup views_argument_handlers
  */

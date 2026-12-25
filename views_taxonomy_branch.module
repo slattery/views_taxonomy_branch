@@ -12,10 +12,8 @@
  * Implements hook_views_data_alter().
  */
 function views_taxonomy_branch_views_data_alter(array &$data) {
-  // Replace the handler of core's own "Term ID" contextual filter, so that
-  // existing filters on that field also match the whole branch.
-  $data['taxonomy_term_field_data']['tid']['argument']['id'] = 'taxonomy_branch_tid';
-  // Offer the filter under its own name as well.
+  // Use a separate field, so that core's own "Term ID" contextual filter on
+  // the tid field keeps working as usual.
   $data['taxonomy_term_field_data']['taxonomy_branch_tid'] = [
     'title' => t('Taxonomy Branch (tid)'),
     'help' => t('Filter to a branch of the taxonomy hierarchy: the root term and all of its descendants.'),

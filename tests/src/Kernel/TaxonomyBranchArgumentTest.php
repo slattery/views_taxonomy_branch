@@ -162,11 +162,11 @@ class TaxonomyBranchArgumentTest extends KernelTestBase {
   }
 
   /**
-   * Tests that the core Term ID contextual filter also lists the branch.
+   * Tests that core's own Term ID contextual filter still lists one term.
    */
-  public function testCoreTermIdFilterIsReplaced(): void {
+  public function testCoreTermIdFilterIsUnchanged(): void {
     $this->assertSame(
-      ['Cats', 'Dogs', 'Mammals', 'Terriers'],
+      ['Mammals'],
       $this->getResultNames($this->createView([], 'tid'), 'Mammals'),
     );
   }
