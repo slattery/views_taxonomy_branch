@@ -21,7 +21,7 @@ class TaxonomyBranchInstallTest extends KernelTestBase {
   protected static $modules = ['system', 'user'];
 
   /**
-   * Tests that the module installs with its dependencies and uninstalls cleanly.
+   * Tests that the module installs with its dependencies and uninstalls.
    */
   public function testInstallUninstall(): void {
     $this->installEntitySchema('user');

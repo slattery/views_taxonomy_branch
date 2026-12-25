@@ -40,8 +40,8 @@ class TaxonomyBranchArgument extends ArgumentPluginBase {
   protected function defineOptions() {
     $options = parent::defineOptions();
 
-    $options['vocabulary']         = ['default' => ''];
-    $options['include_root']       = ['default' => TRUE];
+    $options['vocabulary'] = ['default' => ''];
+    $options['include_root'] = ['default' => TRUE];
 
     return $options;
   }
@@ -50,7 +50,6 @@ class TaxonomyBranchArgument extends ArgumentPluginBase {
    * {@inheritdoc}
    */
   public function buildOptionsForm(&$form, FormStateInterface $form_state) {
-    // Vocabulary selector -------------------------------------------------- //
     $vocabularies = $this->entityTypeManager->getStorage('taxonomy_vocabulary')->loadMultiple();
     $vocab_options = ['' => $this->t('- Any / auto-detect -')];
     foreach ($vocabularies as $machine_name => $vocabulary) {
@@ -58,35 +57,21 @@ class TaxonomyBranchArgument extends ArgumentPluginBase {
     }
 
     $form['vocabulary'] = [
-      '#type'          => 'select',
-      '#title'         => $this->t('Vocabulary'),
-      '#options'       => $vocab_options,
+      '#type' => 'select',
+      '#title' => $this->t('Vocabulary'),
+      '#options' => $vocab_options,
       '#default_value' => $this->options['vocabulary'],
-      '#description'   => $this->t(
-        'Restrict the tree walk to a specific vocabulary. '
-        . 'Leave blank to auto-detect from the root term (recommended).'
-      ),
+      '#description' => $this->t('Restrict the tree walk to a specific vocabulary. Leave blank to auto-detect from the root term (recommended).'),
     ];
 
-    // Include root toggle -------------------------------------------------- //
     $form['include_root'] = [
-      '#type'          => 'checkbox',
-      '#title'         => $this->t('Include the root term itself'),
+      '#type' => 'checkbox',
+      '#title' => $this->t('Include the root term itself'),
       '#default_value' => $this->options['include_root'],
-      '#description'   => $this->t(
-        'When checked, the root term passed as the argument will appear in '
-        . 'the view alongside its descendants. Uncheck to show only children.'
-      ),
+      '#description' => $this->t('When checked, the root term passed as the argument will appear in the view alongside its descendants. Uncheck to show only children.'),
     ];
 
     parent::buildOptionsForm($form, $form_state);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function submitOptionsForm(&$form, FormStateInterface $form_state) {
-    parent::submitOptionsForm($form, $form_state);
   }
 
   /**
