@@ -1,8 +1,9 @@
 name: 'Views Taxonomy Branch'
 type: module
 description: 'Provides a Views argument handler that filters a taxonomy term view to a branch (root term + all descendants).'
-core_version_requirement: ^10 || ^11
 package: Views
+version: v3.0.0
+core_version_requirement: ^11.5
 dependencies:
   - drupal:views
   - drupal:taxonomy

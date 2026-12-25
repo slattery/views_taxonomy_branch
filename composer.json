@@ -1,14 +1,10 @@
 {
   "name": "slattery/views_taxonomy_branch",
+  "description": "Provides a Views contextual filter that limits a taxonomy term view to a branch.",
   "type": "drupal-custom-module",
-  "description": "get tax branch children from term",
+  "license": "GPL-2.0-or-later",
   "require": {
-    "php": ">=8.1",
-    "drupal/core": "^10 || ^11"
-  },
-  "autoload": {
-    "psr-4": {
-      "Drupal\\views_taxonomy_branch\\": "src/"
-    }
+    "php": ">=8.3",
+    "drupal/core": "^11.5"
   }
 }
