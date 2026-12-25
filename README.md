@@ -32,10 +32,36 @@ drush pm:install views_taxonomy_branch
 
 ### Upgrading from 0.1.x
 
+**Check your views before updating a site to 3.0.0.**
+
 Version 0.1.x also changed core's **Term ID** contextual filter to list the
-whole branch. Version 3.0.0 no longer does. In views of taxonomy terms that
-relied on this, replace **Term ID** with **Taxonomy Branch (tid)**, and set its
-options again.
+whole branch. Version 3.0.0 no longer does, so a view of taxonomy terms that
+uses *Term ID* to get a branch will list a single term instead. Nothing converts
+these views automatically, because the module can't tell which ones relied on
+the old behavior.
+
+1. Export the site's configuration, then search it for the filter's ID. Replace
+   `config/sync` with your own configuration folder:
+
+   ```bash
+   drush config:export
+   grep -rn "plugin_id: taxonomy_branch_tid" config/sync/views.view.*.yml
+   ```
+
+2. In each match, look at the `field:` line of the same filter:
+   - `field: tid` is core's *Term ID* filter. The view needs changing if it is
+     meant to list a branch.
+   - `field: taxonomy_branch_tid` is this module's own filter. Nothing to do.
+3. Also check any other views of taxonomy terms that use *Term ID*. The search
+   can miss views last saved before the module was installed.
+4. Note the options of each *Term ID* filter that should list a branch. Then
+   remove it, add **Taxonomy Branch (tid)** in its place, set the same options
+   and save the view. If the view has several contextual filters, keep them in
+   the same order.
+5. If the view uses the filter's value in a title or other text, change
+   `arguments.tid` to `arguments.taxonomy_branch_tid`, and `raw_arguments.tid`
+   to `raw_arguments.taxonomy_branch_tid`.
+6. After updating, visit each changed view and check that it lists the branch.
 
 ## Configuration
 
